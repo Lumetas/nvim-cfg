@@ -105,7 +105,7 @@ vim.api.nvim_set_keymap('v', '<', '<gv', { noremap = true, desc = 'Move to previ
 
 vim.api.nvim_set_keymap('n', '<Leader>w', ':up<CR>', { noremap = true, desc = 'Write'})
 vim.api.nvim_set_keymap('n', '<Leader>q', ':q<CR>', { noremap = true, desc = 'Quit'})
-vim.api.nvim_set_keymap('n', '<Leader><leader>q', ':q!<CR>', { noremap = true, desc = 'Quit!'})
+vim.api.nvim_set_keymap('n', '<Leader><leader>q', ':qa!<CR>', { noremap = true, desc = 'Quit!'})
 
 
 
