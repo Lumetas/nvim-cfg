@@ -8,28 +8,6 @@ require("themes")(lnpm)
 
 require('settings')
 
--- bubble sort function 
-function bubble_sort(list, func)
-    for i = 1, #list do
-        local done = false
-        while not done do
-            local index = i - 1
-            local value = list[i]
-            if func then
-                index = index + 1
-                value = func(list[index], list[i])
-            end
-            if value > list[i] then
-                list[i] = list[index]
-                list[index] = value
-                done = true
-            else
-                done = true
-            end
-        end
-    end
-end
-
 require("plugins/nvim-tree")(lnpm)
 require("plugins/oil")(lnpm)
 require("plugins/cmp")(lnpm)
@@ -109,3 +87,28 @@ require('a4f').setup({})
 --         accept_word = "<C-j>",
 --     }
 -- })
+
+local lex = require("lex")
+lex.setup({ keymap = "<C-e>" })
+
+-- функция: f name arg1 arg2 : -> function name ($arg1, $arg2) {\n\t%cursor%\n}
+lex.register(
+  "f {name} {args};",
+  "function {name} ({args_dollar}) \\{\n\t%cursor%\n\\}",
+  "php"
+)
+
+-- переменная: v name <C-e> -> $name = %cursor%
+lex.register(
+  "v {name}",
+  "$name = %cursor%",
+  "php"
+)
+
+
+lex.register('i;{arg};', "if ({arg}) \\{\n\t%cursor%\n\\}", "php")
+
+lex.register("fgc {args};", "file_get_contents({args_dollar})", "php")
+lex.register("fpc {args};", "file_put_contents({args_dollar})", "php")
+lex.register("$ {args};", "{args_dollar}", "php");
+
