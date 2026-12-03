@@ -89,7 +89,7 @@ require('a4f').setup({})
 -- })
 
 local lex = require("lex")
-lex.setup({ keymap = "<C-e>" })
+lex.setup({ keymap = "<C-e>", next_cursor_key = "<CR>" })
 
 -- функция: f name arg1 arg2 : -> function name ($arg1, $arg2) {\n\t%cursor%\n}
 lex.register(
@@ -106,7 +106,7 @@ lex.register(
 )
 
 
-lex.register('i;{arg};', "if ({arg}) \\{\n\t%cursor%\n\\}", "php")
+lex.register('i;', "if (%cursor:0%) \\{\n\t%cursor:1%\n\\}", "php")
 
 lex.register("fgc {args};", "file_get_contents({args_dollar})", "php")
 lex.register("fpc {args};", "file_put_contents({args_dollar})", "php")
