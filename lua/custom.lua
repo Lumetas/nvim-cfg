@@ -14,6 +14,113 @@ function OpenTerminalWithCommand(cmd)
 	]])
 end
 
+local ssh_dir_cache = {}
+
+-- Парсим имена хостов из ~/.ssh/config
+local function get_ssh_hosts()
+  local hosts = {}
+  local config_path = vim.fn.expand("~/.ssh/config")
+  if vim.fn.filereadable(config_path) == 1 then
+    for _, line in ipairs(vim.fn.readfile(config_path)) do
+      local host = line:match("^%s*[Hh]ost%s+([^%s*?#]+)")
+      if host then
+        table.insert(hosts, host .. "/")
+      end
+    end
+  end
+  return hosts
+end
+
+-- Получаем список папок/файлов с сервера (с кэшированием на сессию)
+local function get_remote_entries(host_spec, dir_path)
+  local cache_key = host_spec .. ":" .. dir_path
+  if ssh_dir_cache[cache_key] then
+    return ssh_dir_cache[cache_key]
+  end
+
+  local user_host, port = host_spec:match("^([^:]+):?(%d*)$")
+  local cmd = { "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=2" }
+  if port and port ~= "" then
+    vim.list_extend(cmd, { "-p", port })
+  end
+  -- Выводим содержимое директории со слэшами у папок (-1Ap)
+  table.insert(cmd, user_host)
+  table.insert(cmd, "ls -1Ap " .. vim.fn.shellescape(dir_path) .. " 2>/dev/null")
+
+  local res = vim.system(cmd, { text = true }):wait()
+  if res.code ~= 0 or not res.stdout then
+    return {}
+  end
+
+  local entries = vim.split(res.stdout, "\n", { trimempty = true })
+  ssh_dir_cache[cache_key] = entries
+  return entries
+end
+
+vim.api.nvim_create_user_command("SSH", function(opts)
+  local target = opts.args
+  local host_part, path_part = target:match("^([^/]+)(.*)$")
+
+  if not host_part then
+    vim.notify("Формат: :SSH user@host[:port]/path", vim.log.levels.ERROR)
+    return
+  end
+
+  if path_part == "" or path_part == "/" then
+    path_part = "/"
+  else
+    -- Если в конце нет слэша, oil-ssh откроет файл, если есть — папку
+    path_part = "/" .. path_part
+  end
+
+  vim.cmd("edit oil-ssh://" .. host_part .. path_part)
+end, {
+  nargs = 1,
+  desc = "Открыть удалённую папку или файл через oil.nvim",
+  complete = function(arg_lead)
+    local host_part, path_part = arg_lead:match("^([^/]+)/(.*)$")
+
+    -- 1. Пока не введён слэш — подсказываем хосты из ~/.ssh/config
+    if not host_part then
+      return vim.tbl_filter(function(h)
+        return vim.startswith(h, arg_lead)
+      end, get_ssh_hosts())
+    end
+
+    -- 2. После слэша — лезем по SSH и подсказываем пути
+    local dir_part, prefix = path_part:match("^(.*)/([^/]*)$")
+    local remote_dir
+    if dir_part then
+      remote_dir = "/" .. dir_part .. "/"
+    else
+      dir_part = ""
+      prefix = path_part
+      remote_dir = "/"
+    end
+
+    local entries = get_remote_entries(host_part, remote_dir)
+    local results = {}
+    local base = host_part .. "/" .. (dir_part ~= "" and (dir_part .. "/") or "")
+
+    for _, entry in ipairs(entries) do
+      if vim.startswith(entry, prefix) then
+        table.insert(results, base .. entry)
+      end
+    end
+
+    return results
+  end,
+})
+
+vim.api.nvim_create_user_command("Messages", function()
+  vim.cmd("tabnew")
+  vim.bo.buftype = "nofile"
+  vim.bo.bufhidden = "wipe"
+  vim.bo.swapfile = false
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(vim.fn.execute("messages"), "\n"))
+end, { desc = "Открыть :messages в отдельном буфере" })
+
+
 
 -- Коммандная строка хоткеи
 vim.keymap.set('c', '<C-h>', '<Left>',   { desc = 'cmdline: символ влево' })
