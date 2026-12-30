@@ -31,6 +31,8 @@ return function(lnpm)
 	lnpm.load('lumetas/leos.nvim', function(leos)
 		leos.setup({
 			terminal_colors = true, -- add neovim terminal colors
+			enableXmas = true,
+			xmasSpeed = 3,
 			undercurl = true,
 			underline = true,
 			bold = true,

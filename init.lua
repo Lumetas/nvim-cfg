@@ -34,7 +34,7 @@ require('plugins/dap')(lnpm)
 
 require('custom')
 require('russian')
-require('statusline')
+require('statusline').setup()
 
 
 require('plugins/lumprojects')(lnpm)
