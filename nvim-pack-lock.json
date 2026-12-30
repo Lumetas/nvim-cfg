@@ -33,7 +33,7 @@
       "src": "https://github.com/lumetas/ht.nvim.git"
     },
     "leos.nvim": {
-      "rev": "aca30f77d9763371f481c4495e761161a60b4e93",
+      "rev": "71181e6",
       "src": "https://github.com/lumetas/leos.nvim.git"
     },
     "llm.nvim": {
